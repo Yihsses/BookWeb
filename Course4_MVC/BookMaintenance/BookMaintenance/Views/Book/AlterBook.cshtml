@@ -1,0 +1,145 @@
+﻿@model BookMaintenance.Models.AlterBookDataArg
+
+<div class="row">
+    <div class="col-md-4">
+        @using (@Html.BeginForm("AlterBook", "Book", FormMethod.Post))
+        {
+            <div class="form-group mb-4">
+                @Html.LabelFor(Model => Model.BookName, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.BookName, new { @class = "form-control disablecontrol", maxlength = "200" })
+                @Html.ValidationMessageFor(Model => Model.BookName, "", new { @class = "text-danger" })
+            </div>
+
+            <div class="form-group mb-4">
+                @Html.LabelFor(Model => Model.BookAuthor, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.BookAuthor, new { @class = "form-control disablecontrol", maxlength = "30" })
+                @Html.ValidationMessageFor(Model => Model.BookAuthor, "", new { @class = "text-danger" })
+            </div>
+            <div class="form-group  mb-4">
+                @Html.LabelFor(Model => Model.Publisher, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.Publisher, new { @class = "form-control disablecontrol" })
+                @Html.ValidationMessageFor(Model => Model.Publisher, "", new { @class = "text-danger", maxlength = "20" })
+            </div>
+
+            <div class="form-group  mb-4">
+                @Html.LabelFor(Model => Model.BookNote, new { @class = "control-label required" })
+                @Html.TextAreaFor(Model => Model.BookNote, new { @class = "form-control disablecontrol", rows = 10, maxlength = "1200", style = "width : 200%" })
+                @Html.ValidationMessageFor(Model => Model.BookNote, "", new { @class = "text-danger" })
+
+            </div>
+
+            <div class="form-group  mb-4">
+                @Html.LabelFor(Model => Model.BuyDate, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.BuyDate, new { @class = "form-control disablecontrol", type = "date", max = DateTime.Now.ToString("yyyy-MM-dd") })
+                @Html.ValidationMessageFor(Model => Model.BuyDate, "", new { @class = "text-danger", max = DateTime.Now.ToString("yyyy-MM-dd") })
+            </div>
+
+            <div class="form-group  mb-4">
+                @Html.LabelFor(Model => Model.BookClassName, new { @class = "control-label required" })
+                @Html.DropDownListFor(Model => Model.BookClassName, (List<SelectListItem>)ViewBag.BookClassItem, new { @class = "form-select disablecontrol" })
+            </div>
+
+            <div class="form-group row mb-3">
+                @Html.LabelFor(Model => Model.BorrowStatus, htmlAttributes: new { @class = " col-form-label text-right disablecontrol required" })
+                <div class="col-sm-7">
+                    @Html.DropDownListFor(Model => Model.BorrowStatus, (List<SelectListItem>)ViewBag.BookBorrowStatusItem, new { @class = "form-select  control disablecontrol" })
+                </div>
+            </div>
+
+            <div class="form-group row mb-3">
+                @Html.LabelFor(Model => Model.Borrower, htmlAttributes: new { @class = " col-form-label text-sm-start align-self-center required" })
+                <div class="col-sm-7">
+                    @Html.DropDownListFor(Model => Model.Borrower,(List<SelectListItem>)ViewBag.BorrowerItem,"請選擇",new { @class = "form-select disablecontrol" }  // ✅ 用 form-select
+                    )
+                </div>
+            </div>
+
+            @Html.HiddenFor(model => model.BookId)
+
+
+    <div class="form-group">
+        <input type="submit" value="存檔" class="btn btn-primary" id="savebutton" />
+        <input type="button" class="btnDelete  btn btn-danger" id="deletebutton" data-bookid=@Model.BookId data-bookname="@Model.BookName" value="刪除" />
+        <a asp-action="Index" class="btn btn-secondary" >回首頁</a>
+
+    </div>
+        }
+
+    </div>
+
+</div>
+
+
+
+
+@section Scripts {
+    <script>
+        $("#BorrowStatus").change(function () {
+            const borrowStatus = $(this).val();
+            const borrower = $("#Borrower");
+
+            if (borrowStatus == "B" || borrowStatus == "C") {
+                borrower.prop("disabled", false);
+                borrower.prop("required", true);
+            } else if (borrowStatus == "U" || borrowStatus == "A") {
+                borrower.prop("disabled", true);
+                borrower.prop("required", false);
+                borrower.val(""); // 清空
+            } else if (borrowStatus == '') {
+                borrower.prop("disabled", false);
+                borrower.prop("required", false);
+                borrower.val("");
+            }
+        });
+        $("#BorrowStatus").trigger("change");
+          $(".btnDelete").click(function () {
+              const isConfirmed = confirm("確定要刪除書籍名稱為 " + $(this).data("bookname") + " 的資料嗎？");
+
+            if (!isConfirmed) {
+                return; // 取消
+            }
+            $.ajax({
+                //請求模式
+                type: "delete",
+                //請求的URL
+                url: "DeleteBook?BookId=" + $(this).data("bookid"),
+                //預期server responde的資料型態
+                dataType: "text",
+                success: function (result) {
+                     alert(result);
+                     window.location.href = '@Url.Action("Index", "Book")'; // 跳回 Book 的 Index 頁
+                },
+                error: function (result) {
+                    
+                    alert(result.responseText);
+                    @*window.location.href = '@Url.Action("Index", "Book")'; // 跳回 Book 的 Index 頁*@
+                }
+            });
+        });
+    </script>
+    @if (ViewBag.ReadOnly)
+    {
+        <script>
+            $(".disablecontrol").setAttribute('class', 'mainColor');;
+            $("#savebutton").prop("hidden", "True");
+            $("#deletebutton").prop("hidden", "True");
+        </script>
+
+    }
+    @if (ViewBag.SuccessMessage != null)
+    {
+        <script>
+
+            alert('@Html.Raw(@ViewBag.SuccessMessage)');
+
+            window.location.href = '@Html.Raw(@Url.Action("AlterBook", "Book", new { BookId = @Model.BookId, ReadOnly = true }))'; // 跳回 Book 的 Index 頁
+
+        </script>
+    }
+}
+<style scoped>
+    .required::before {
+        content: "* ";
+        color: red;
+    }
+</style>

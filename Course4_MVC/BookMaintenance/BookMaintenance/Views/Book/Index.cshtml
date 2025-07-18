@@ -1,0 +1,159 @@
+﻿@model BookMaintenance.Models.BookSearchArg
+
+
+    <div class="row">
+        <div class="col-md-12">
+            @using (Html.BeginForm("Index", "Book", FormMethod.Post))
+            {
+
+                <div class="form-group row mb-3">
+                    @Html.LabelFor(Model => Model.BookName, htmlAttributes: new { @class = "col-sm-3 col-form-label text-right" })
+                    <div class="col-sm-5">
+                        @Html.TextBoxFor(Model => Model.BookName, new { @class = "form-control", maxlength = "200" })
+                        @Html.ValidationMessageFor(Model => Model.BookName, "", new { @class = "text-danger" })
+                    </div>
+                </div>
+
+
+                <div class="form-group row mb-3 align-items-center">
+                    @Html.LabelFor(Model => Model.BookClassName, htmlAttributes: new { @class = "col-sm-3 col-form-label text-right" })
+                    <div class="col-sm-5">
+                        @Html.DropDownListFor(Model => Model.BookClassName, (List<SelectListItem>)ViewBag.BookClassItem, "請選擇", new { @class = "form-select" })
+                    </div>
+                </div>
+
+                <div class="form-group row mb-3">
+                    @Html.LabelFor(Model => Model.Borrower, htmlAttributes: new { @class = "col-sm-3 col-form-label text-right" })
+                    <div class="col-sm-5">
+                        @Html.DropDownListFor(Model => Model.Borrower, (List<SelectListItem>)ViewBag.BorrowerItem, "請選擇", new { @class = "form-select" })
+                        @Html.ValidationMessageFor(Model => Model.Borrower, "", new { @class = "text-danger" })
+
+                    </div>
+                </div>
+
+                <div class="form-group row mb-3">
+                    @Html.LabelFor(Model => Model.BorrowStatus, htmlAttributes: new { @class = "col-sm-3 col-form-label text-right" })
+                    <div class="col-sm-5">
+                        @Html.DropDownListFor(Model => Model.BorrowStatus, (List<SelectListItem>)ViewBag.BookBorrowStatusItem, "請選擇", new { @class = "form-select" })
+                    </div>
+                </div>
+
+                <div class="form-group row mb-3">
+                    @Html.LabelFor(Model => Model.BuyStartDate, htmlAttributes: new { @class = "col-sm-3 col-form-label text-right" })
+
+                    <div class="col-sm-9 d-flex align-items-center">
+                        @Html.TextBoxFor(Model => Model.BuyStartDate, new { @class = "form-control", type = "date", max = DateTime.Now.ToString("yyyy-MM-dd") })
+                        @*@Html.ValidationMessageFor(Model => Model.BuyStartDate, "", new { @class = "text-danger" })*@
+
+                        <span class="mx-2">~</span>
+
+                        @Html.TextBoxFor(Model => Model.BuyEndDate, new { @class = "form-control", type = "date", max = DateTime.Now.ToString("yyyy-MM-dd") })
+                        @*@Html.ValidationMessageFor(Model => Model.BuyEndDate, "", new { @class = "text-danger" })*@
+
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:10px">
+
+                    <button type="submit" class="btn btn-primary btn-sm me-2">查詢</button>
+
+                    <a href="@Url.Action("InSertBook", "Book")" class="btn btn btn-success btn-sm me-2">新增</a>
+
+                    <a href="@Url.Action("Index", "Book")" class="btn btn btn-secondary btn-sm me-2">清除</a>
+
+                </div>
+                @if (ViewBag.SearchResult != null)
+                {
+                    <table class="table table-bordered table-striped ">
+                        <thead>
+                            <tr>
+                                <th class=col-2>書籍類別</th>
+                                <th class=col-4>書名</th>
+                                <th class=col-1>購書日期</th>
+                                <th class=col-1>借閱狀態</th>
+                                <th class=col-2>借閱人</th>
+                                <td></td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in (List<Book>)ViewBag.SearchResult)
+                            {
+                                <tr>
+                                    <td>@item.BookClassName</td>
+                                    <td>
+                                        @Html.ActionLink(@item.BookName, "AlterBook", new { BookId = item.BookId, ReadOnly = true })
+                                    </td>
+                                    <td>@item.BuyDate</td>
+                                    <td>@item.BorrowStatus</td>
+                                    <td>@item.Borrower</td>
+
+                                    <td class=col-5>
+                                        <div class="btn-group" role="group" aria-label="Book actions">
+                                            <a href="@Url.Action("LendRecord", "Book", new { BookId = item.BookId })"
+                                               class="btn btn-info btn-sm me-2">借閱紀錄</a>
+
+                                            <a href="@Url.Action("AlterBook", "Book", new { BookId = item.BookId, ReadOnly = false })"
+                                               class="btn btn-warning btn-sm me-2">修改</a>
+
+                                            <button type="button"  class="btn btn-danger btn-sm btnDelete" data-bookid=@item.BookId data-bookname="@item.BookName">刪除</button>
+                                        </div>
+                                    </td>
+
+
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            }
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            $("#BorrowStatus").change(function () {
+                const borrowStatus = $(this).val();
+                const borrower = $("#Borrower");
+
+                if (borrowStatus == "B" || borrowStatus == "C") { //已被借出
+                    borrower.prop("disabled", false);
+                    borrower.prop("required", true);
+                } else if (borrowStatus == "U" || borrowStatus == "A") { //還沒被借出
+                    borrower.prop("disabled", true);
+                    borrower.prop("required", false);
+                    borrower.val(""); // 清空
+                } else if (borrowStatus == '') { //完全沒填
+                    borrower.prop("disabled", false);
+                    borrower.prop("required", false);
+                }
+            });
+            $("#BorrowStatus").trigger("change");
+
+            $(".btnDelete").click(function () {
+                const button = $(this);
+                const bookId = button.data("bookid");
+                const bookName = button.data("bookname");
+
+                const isConfirmed = confirm("確定要刪除書籍名稱為「" + bookName + "」的資料嗎？");
+                if (!isConfirmed) {
+                    return;
+                }
+
+                $.ajax({
+                    type: "delete",
+                    url: "Book/DeleteBook?BookId=" + bookId,
+                    dataType: "text",
+                    success: function (result) {
+                        alert(result);
+                        // 找到按鈕所在的 tr 並移除它
+                        button.closest("tr").remove();
+                    },
+                    error: function (result) {
+                        alert(result.responseText);
+                    }
+                });
+            });
+        </script>
+    }
+
+

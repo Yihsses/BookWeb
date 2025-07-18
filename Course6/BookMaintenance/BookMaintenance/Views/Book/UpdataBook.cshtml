@@ -1,0 +1,240 @@
+﻿<div id="loadingOverlay" style="
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-color: rgba(255, 255, 255, 0.85);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+">
+    <div class="spinner">
+        <div></div><div></div><div></div><div></div><div></div>
+        <div></div><div></div><div></div><div></div><div></div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <div id="updata_form">
+            <div class="form-group mb-4">
+                <label for="BookName" class="col-sm-3 col-form-label text-right required">書名</label>
+                <input type="text" id="BookName" name="BookName" class="form-control k-textbox  disablecontrol" maxlength="200" required validationMessage="書名不可空白" />
+            </div>
+
+            <div class="form-group mb-4">
+                <label for="BookAuthor" class="col-sm-3 col-form-label text-right required">作者</label>
+                <input type="text" id="BookAuthor" name="BookAuthor" class="form-control k-textbox disablecontrol" maxlength="30" required validationMessage="作者不可空白" />
+            </div>
+
+            <div class="form-group  mb-4">
+                <label for="Publisher" class="col-sm-3 col-form-label text-right required">出版商</label>
+                <input type="text" id="Publisher" name="Publisher" class="form-control k-textbox disablecontrol" maxlength="20" required validationMessage="出版商不可空白" />
+            </div>
+
+            <div class="form-group  mb-4">
+                <label for="BookNote" class="col-sm-3 col-form-label text-right required">簡介</label>
+                <textarea id="BookNote" name="BookNote" class="form-control disablecontrol" style="width:600px" required validationMessage="簡介不可空白"> </textarea>
+            </div>
+
+            <div class="form-group  mb-4">
+                <label for="BuyDate" class="col-sm-3 col-form-label text-right required">購買日期</label>
+                <input id="BuyDate" name="BuyDate" title="datepicker" class="form-control disablecontrol" style="width: 57%;" required validationMessage="購買日期不可空白" />
+            </div>
+
+            <div class="form-group  mb-4">
+                <label for="BookClassName" class="col-sm-3 col-form-label text-right required">書籍類別</label>
+                <input id="BookClassName" name="BookClassName" class="form-control k-dropdownlist disablecontrol" required validationMessage="書籍類別不可空白" />
+            </div>
+
+            <div class="form-group row mb-3">
+                <label for="BorrowStatus" class="col-sm-3 col-form-label text-right required">借閱狀態</label>
+                <div class="col-sm-7">
+                    <input id="BorrowStatus" name="BorrowStatus" class="form-control  k-dropdownlist disablecontrol" required validationMessage="借閱狀態不可空白" />
+                </div>
+            </div>
+
+            <div class="form-group row mb-3">
+                <label for="Borrower" class="col-sm-3 col-form-label text-right required">借閱人</label>
+                <div class="col-sm-7">
+                    <input id="Borrower" name="Borrower" class="form-control k-dropdownlist disablecontrol" required validationMessage="借閱人不可空白" />
+                    <span data-for="Borrower" id="BorrowerErrorMessage" class="k-invalid-msg"></span>
+
+                </div>
+            </div>
+
+
+            <div class="form-group">
+                <input type="submit" id="updata_button" value="存檔" class="btn btn-primary" id="savebutton" />
+                <input type="button" class="btnDelete  btn btn-danger" id="deletebutton" data-bookid=data-bookname ="" value="刪除" />
+                <input type="button" class="btn btn-warning"  value="回首頁" onclick="window.location.href = '/'"/>
+
+            
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        $(document).ready(async function () {
+            await Promise.all([
+                Init()
+            ]).then(function () {
+                $("#loadingOverlay").fadeOut();
+            })
+        });
+        function Init() {
+            const url = new URL(window.location.href); // 或直接傳入指定URL
+            const params = new URLSearchParams(url.search);
+            const BOOKID = params.get('BookId')
+            //#region 驗證器初始化
+            $("#updata_form").kendoValidator({
+                rules: {
+                    dateValidRule: function (input) {
+                        if (input.is("#BuyDate")) {
+                            return $(input).data("kendoDatePicker").value() != null ? true : false;
+                        }
+                        return true;
+                    },
+                },
+                messages: {
+                    dateValidRule: "購買日期空白或格式錯誤"
+                }
+            })
+            //#endregion
+            $.ajax({
+                type: "get",
+                url: "/api/BookApi/GetBookData",
+                data: { BookId: BOOKID },
+                contentType: "application/json",
+                dataType: "text",
+                success: function (result) {
+                    const bookdata = JSON.parse(result);
+                    //#region Knedo物件初始化並給初始值
+                    $("#BookName").kendoTextBox().data('kendoTextBox').value(bookdata.BookName);
+                    $("#BookAuthor").kendoTextBox().data('kendoTextBox').value(bookdata.BookAuthor);
+                    $("#Publisher").kendoTextBox().data('kendoTextBox').value(bookdata.Publisher);
+                    $("#BookNote").kendoTextArea({
+                        rows: 10,
+                        size: "large",
+                        maxLength: 1200,
+                        value: bookdata.BookNote
+                    });
+                    IniDatePicker("#BuyDate")
+                    $("#BuyDate").data("kendoDatePicker").value(bookdata.BuyDate)
+                    //#endregion
+
+                    Promise.all([
+                        //#region  下拉選單初始化
+                        GetDropDownListItem("#Borrower", "請選擇借閱人", "KeeperName", "KeeperID", "GetMemberData", bookdata.Borrower),
+                        GetDropDownListItem("#BorrowStatus", "請選擇借閱狀態", "BorrowCodeName", "BorrowCodeId", "GetBorrowClassData", bookdata.BorrowStatus),
+                        GetDropDownListItem("#BookClassName", "請選擇書籍類別", "BookClassName", "BookClassValue", "GetBookClassData", bookdata.BookClassName)
+                        //#endregion
+                    ]).then(function () {
+                        if (params.get("Type") == "Read") {
+                            //#region 設Kendo物件唯讀
+                            $(".disablecontrol").prop("disabled", "disabled");
+                            $("#BuyDate").data("kendoDatePicker").enable(false)
+                            $("#BookClassName").data("kendoDropDownList").enable(false)
+                            $("#BorrowStatus").data("kendoDropDownList").enable(false)
+                            $("#Borrower").data("kendoDropDownList").enable(false)
+                            $("#deletebutton").hide();
+                            $('#updata_button').hide();
+                            $("label.required").removeClass("required");
+                            //#endregion
+                        }
+                    }).catch(function (error) {
+                        alert("下拉選單載入失敗")
+                    });
+
+                    $("#BorrowStatus").change(function () {
+                        const borrowStatus = $(this).data("kendoDropDownList").value();
+                        const borrower = $("#Borrower").data("kendoDropDownList");
+                        $("#BorrowerErrorMessage").text("")
+                        //#region 根據借閱狀態設定借閱人dropdown enable
+                        //B已借出 C已借出未領
+                        if (borrowStatus == "B" || borrowStatus == "C") {
+                            borrower.enable(true);
+                        //U不可借出 Ａ可以借出
+                        } else if (borrowStatus == "U" || borrowStatus == "A") {
+                            borrower.enable(false);
+                            borrower.select(0)
+                        } else if (borrowStatus == '') {
+                            borrower.enable(true);
+                            borrower.select(0)
+                        }
+                        //#endregion
+                    });
+
+                    $("#BorrowStatus").trigger("change")
+                    //#region 刪除事件
+                    $("#deletebutton").click(function (e) {
+                        e.preventDefault();
+                        const isConfirmed = confirm("確定要刪除書籍名稱為「" + bookdata.BookName + "」的資料嗎？");
+                        if (!isConfirmed) {
+                            return;
+                        }
+                        $.ajax({
+                            type: "delete",
+                            url: `/Book/DeleteBook?BookId=${BOOKID}`
+                            ,
+                            dataType: "text",
+                            success: function (result) {
+                                alert(result);
+                                window.location.href = '/'
+                            },
+                            error: function (result) {
+                                alert(result.responseText);
+                                window.location.href = '/'
+
+                            }
+                        });
+                    })
+                    //#endregion
+                    //#region 送出事件
+                    $("#updata_button").click(function (e) {
+                        e.preventDefault();
+                        let validator = $("#updata_form").data("kendoValidator");
+                        let myUpdata = {}
+                        if (validator.validate()) {
+                            //#region 設定更新資料
+                            myUpdata["BookName"] = $("#BookName").kendoTextBox().data('kendoTextBox').value()
+                            myUpdata["BookAuthor"] = $("#BookAuthor").kendoTextBox().data('kendoTextBox').value()
+                            myUpdata["Publisher"] = $("#Publisher").kendoTextBox().data('kendoTextBox').value()
+                            myUpdata["BookNote"] = $("#BookNote").data('kendoTextArea').value()
+                            myUpdata["BuyDate"] = kendo.toString($("#BuyDate").data('kendoDatePicker').value(), 'yyyy/MM/dd')
+                            myUpdata["BookClassName"] = $("#BookClassName").data('kendoDropDownList').value()
+                            myUpdata["Borrower"] = $("#Borrower").kendoTextBox().data('kendoTextBox').value()
+                            myUpdata["BorrowStatus"] = $("#BorrowStatus").data('kendoDropDownList').value()
+                            myUpdata["BookId"] = BOOKID
+                            myUpdata = JSON.stringify(myUpdata);
+                            //#endregion
+                            $.ajax({
+                                type: "post",
+                                url: "/api/BookApi/UpdataBook",
+                                data: myUpdata,
+                                contentType: "application/json",
+                                dataType: "text",
+                                success: function (result) {
+                                    alert("成功");
+                                    window.location.href = `/Book/UpdataBook?BookId=${BOOKID}&Type=Read`
+                                },
+                                error: function (result) {
+                                    alert(result.responseText);
+                                    window.location.href = "/";
+                                }
+                            })
+                        }
+                    });
+                    //#endregion
+                },
+                error: function (result) {
+                    alert(result.responseText);
+                    window.location.href = '/';
+                }
+            });
+        }
+    </script>
+
+}

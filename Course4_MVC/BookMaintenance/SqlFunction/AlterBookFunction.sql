@@ -1,0 +1,11 @@
+USE GSSWEB
+
+UPDATE BOOK_DATA
+SET [BOOK_AUTHOR] = '',
+	[BOOK_CLASS_ID] = '',
+	[BOOK_NAME] = '',
+	[BOOK_NOTE] ='',
+	[BOOK_KEEPER] = '' ,
+	[BOOK_BOUGHT_DATE] = '' ,
+	[BOOK_PUBLISHER] = ''
+WHERE [BOOK_ID] = 0;

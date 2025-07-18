@@ -1,0 +1,69 @@
+﻿@model BookMaintenance.Models.BookInsertArg
+
+<div class="row">
+    <div class="col-md-4">
+        @using (@Html.BeginForm("InsertBook", "Book", FormMethod.Post))
+        {
+            <div class="form-group">
+                @Html.LabelFor(Model => Model.BookName, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.BookName, new { @class = "form-control", maxlength = "200" })
+                @Html.ValidationMessageFor(Model => Model.BookName, "", new { @class = "text-danger" })
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(Model => Model.BookAuthor, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.BookAuthor, new { @class = "form-control", maxlength = "30" })
+                @Html.ValidationMessageFor(Model => Model.BookAuthor, "", new { @class = "text-danger" })
+            </div>
+            <div class="form-group">
+                @Html.LabelFor(Model => Model.Publisher, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.Publisher, new { @class = "form-control", maxlength = "20" })
+                @Html.ValidationMessageFor(Model => Model.Publisher, "", new { @class = "text-danger" })
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(Model => Model.BookNote, new { @class = "control-label required" })
+                @Html.TextAreaFor(Model => Model.BookNote, new { @class = "form-control disablecontrol", rows = 10, maxlength = "1200", style = "width : 200%" })
+                @Html.ValidationMessageFor(Model => Model.BookNote, "", new { @class = "text-danger" })
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(Model => Model.BuyDate, new { @class = "control-label required" })
+                @Html.TextBoxFor(Model => Model.BuyDate, new { @class = "form-control", type = "date", max = DateTime.Now.ToString("yyyy-MM-dd") })
+                @Html.ValidationMessageFor(Model => Model.BuyDate, "", new { @class = "text-danger" })
+            </div>
+
+            <div class="form-group">
+                @Html.LabelFor(Model => Model.BookClassName, htmlAttributes: new { @class = "col-sm-3 col-form-label text-right required" })
+                @Html.DropDownListFor(Model => Model.BookClassName, (List<SelectListItem>)ViewBag.BookClassItem, "請選擇", new { @class = "form-select" })
+                @Html.ValidationMessageFor(Model => Model.BookClassName, "", new { @class = "text-danger" })
+
+            </div>
+
+            <div class="form-group">
+                <input type="submit" value="存檔" class="btn btn-primary" style="margin-top:10px" />
+                <a asp-action="Index" class="btn btn-secondary" style="margin-top: 10px">回首頁</a>
+
+            </div>
+        }
+
+
+    </div>
+</div>
+
+
+@section Scripts {
+    @if (ViewBag.SuccessMessage != null)
+    {
+        <script>
+            alert('@Html.Raw(@ViewBag.SuccessMessage)');
+            window.location.href = '@Url.Action("InsertBook", "Book")'; // 跳回 Book 的 Index 頁
+        </script>
+    }
+}
+<style scoped >
+    .required::before {
+        content: "* ";
+        color: red;
+    }
+</style>

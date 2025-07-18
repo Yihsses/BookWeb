@@ -1,0 +1,41 @@
+﻿
+<div class="row">
+    <div class="col-md-12">
+        <div id="book_lend_grid"></div>
+    </div>
+</div>
+
+<div>
+    <a href="/" class="btn btn-secondary" style="margin-top: 10px">回首頁</a>
+</div>
+
+
+@section Scripts {
+     <script>
+         $(document).ready(function () {
+             const url = new URL(window.location.href); // 或直接傳入指定URL
+             const params = new URLSearchParams(url.search);
+             $("#book_lend_grid").kendoGrid({
+                 dataSource: {
+                     transport: {
+                         read: {
+                             url: "/api/BookApi/GetBookLendRecords?BookId=" + params.get("BookId"), // 後端 API 路徑
+                             dataType: "json"
+                         }
+                     },
+                     pageSize: 20
+                 },
+                 height: 500,
+                 sortable: true,
+                 pageable: true,
+                 columns: [
+                     { field: "LendDate", title: "借閱日期" },
+                     { field: "KeeperID", title: "借閱人員編號" },
+                     { field: "BorrowerEName", title: "英文姓名" },
+                     { field: "BorrowerCName", title: "中文姓名" }
+                 ]
+             });
+
+         });
+    </script>
+}

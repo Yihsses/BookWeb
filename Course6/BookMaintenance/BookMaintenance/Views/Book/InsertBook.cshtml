@@ -1,0 +1,115 @@
+﻿    <div class="row">
+        <div id="insertbook_form">
+            <div class="col-md-4">
+                <div class="form-group mb-4">
+                    <label for="BookName" class="col-sm-3 col-form-label text-right required ">書名</label>
+                    <input type="text" id="BookName" name="BookName" class="form-control k-textbox disablecontrol" required validationMessage="書名不可空白" />
+                </div>
+
+                <div class="form-group mb-4">
+                    <label for="BookAuthor" class="col-sm-3 col-form-label text-right required">作者</label>
+                    <input type="text" id="BookAuthor" name="BookAuthor" class="form-control k-textbox disablecontrol" required validationMessage="作者不可空白" />
+                </div>
+
+                <div class="form-group  mb-4">
+                    <label for="Publisher" class="col-sm-3 col-form-label text-right required">出版商</label>
+                    <input type="text" id="Publisher" name="Publisher" class="form-control k-textbox disablecontrol" required validationMessage="出版商不可空白" />
+                </div>
+
+                <div class="form-group  mb-4">
+                    <label for="BookNote" class="col-sm-3 col-form-label text-right required">簡介</label>
+                    <textarea id="BookNote" name="BookNote" class="form-control disablecontrol" style="width:600px" required validationMessage="內容簡介不可空白" > </textarea>
+                </div>
+
+                <div class="form-group  mb-4">
+                    <label for="BuyDate" class="col-sm-3 col-form-label text-right required">購買日期</label>
+                    <input id="BuyDate" name="BuyDate" title="datepicker" class="form-control disablecontrol" style="width: 57%;" required validationMessage="購買日期不可空白" />
+                </div>
+
+                <div class="form-group  mb-4">
+                    <label for="BookClassName" class="col-sm-3 col-form-label text-right required">書籍類別</label>
+                    <input id="BookClassName" name="BookClassName" class="form-control k-dropdownlist disablecontrol" required validationMessage="圖書類別不可空白" />
+                </div>
+                <div class="form-group">
+                    <input type="submit" value="存檔" id="submit_button" class="btn btn-primary btn-sm me-2"  />
+                    <button  class="btn btn btn-warning btn-sm me-2"  onclick="window.location.href = '/'" >回首頁</button>
+                </div>
+            </div>
+
+
+
+        </div>
+</div>
+
+
+    @section Scripts {
+        <script>
+
+            $(document).ready(function () {
+                //#region 驗證器
+                $("#insertbook_form").kendoValidator({
+                    rules: {
+                        dateValidRule: function (input) {
+
+                            if (input.is("#bought_datepicker")) {
+                                return $(input).data("kendoDatePicker").value() != null ? true : false;
+                            }
+                            return true;
+                        }
+                    },
+                    messages: {
+                        dateValidRule: "購買日期空白或格式錯誤"
+                    }
+                })
+                //#endregion
+
+                //#region 初始化kendo元件
+                $("#BookNote").kendoTextArea({
+                    rows: 10,
+                    size: "large",
+                    maxLength: 1200,
+                    placeholder:'字數限制1200字含標點符號'
+                });
+                IniDatePicker("#BuyDate")
+
+                GetDropDownListItem("#BookClassName", "請選擇書籍類別", "BookClassName", "BookClassValue", "GetBookClassData","")
+               
+                //#endregion
+
+                //#region 送出修改事件
+                $("#submit_button").click(function (e) {
+                    e.preventDefault();
+                    let validator = $("#insertbook_form").data("kendoValidator");
+                    let myinsertdata = {}
+                    if (validator.validate()) {
+                        myinsertdata["BookName"] = $("#BookName").kendoTextBox().data('kendoTextBox').value()
+                        myinsertdata["BookAuthor"] = $("#BookAuthor").kendoTextBox().data('kendoTextBox').value()
+                        myinsertdata["Publisher"] = $("#Publisher").kendoTextBox().data('kendoTextBox').value()
+                        myinsertdata["BookNote"] = $("#BookNote").data('kendoTextArea').value()
+                        myinsertdata["BuyDate"] = kendo.toString($("#BuyDate").data('kendoDatePicker').value(), 'yyyy/MM/dd')
+                        myinsertdata["BookClassName"] = $("#BookClassName").data('kendoDropDownList').value()
+                        myinsertdata = JSON.stringify(myinsertdata);
+
+                        $.ajax({
+                            type: "post",
+                            url: "/api/BookApi/InsertBook",
+                            data: myinsertdata,
+                            contentType: "application/json",
+                            dataType: "text",
+                            success: function (result) {
+                                alert("成功");
+                                window.location.reload();
+
+                            },
+                            error: function (result) {
+                                alert(result.responseText);
+                                window.location.href = "/";
+                            }
+                        });
+                    }
+                })
+                //#endregion
+            });
+        </script>
+    }
+  

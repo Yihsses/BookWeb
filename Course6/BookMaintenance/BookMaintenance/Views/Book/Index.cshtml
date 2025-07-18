@@ -1,0 +1,416 @@
+﻿<!-- 遮罩畫面 -->
+<!-- 嘗試使用kendo元件 -->
+
+<div id="loadingOverlay" style="
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-color: rgba(255, 255, 255, 0.85);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+">
+    <div class="spinner">
+        <div></div><div></div><div></div><div></div><div></div>
+        <div></div><div></div><div></div><div></div><div></div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <form id="searchform">
+            <div class="form-group row mb-3">
+                <label for="BookName" class="col-sm-3 col-form-label text-right">書名</label>
+                <div class="col-sm-5">
+                    <input type="text" id="BookName" class="form-control" maxlength="200" />
+                    @*<input type="text" id="BookName" name="BookName" class="form-control k-textbox" />*@
+                </div>
+            </div>
+
+            <div class="form-group row mb-3 align-items-center">
+                <label for="BookClassName" class="col-sm-3 col-form-label text-right">書籍類別</label>
+                <div class="col-sm-5">
+                    <input id="BookClassName" name="BookClassName" class="form-control k-dropdownlist" />
+                </div>
+            </div>
+
+
+            <div class="form-group row mb-3">
+                <label for="Borrower" class="col-sm-3 col-form-label text-right">借閱人</label>
+                <div class="col-sm-5">
+                    <input id="Borrower" name="Borrower" class="form-control k-dropdownlist" />
+                    <span data-for="Borrower" id="BorrowerErrorMessage" class="k-invalid-msg"></span>
+                </div>
+            </div>
+
+            <div class="form-group row mb-3">
+                <label for="BorrowStatus" class="col-sm-3 col-form-label text-right">借閱狀態</label>
+                <div class="col-sm-5">
+                    <input id="BorrowStatus" name="BorrowStatus" class="form-control  k-dropdownlist" />
+                </div>
+            </div>
+
+            <div class="form-group row mb-3">
+                <label for="BuyStartDate" class="col-sm-3 col-form-label text-right">購買日期</label>
+
+                <div class="col-sm-9 d-flex align-items-center">
+                    <input id="BuyStartDate" name="BuyStartDate" title="datepicker" class="form-control" style="width: 28%;" />
+
+                    <span class="mx-2">~</span>
+                       <input id="BuyEndDate" name="BuyEndDate" title="datepicker" class="form-control" style="width: 28%;" />
+                </div>
+
+            </div>
+            <div class="form-group" style="margin-bottom:10px">
+
+                <button type="submit" id="search_button" class="btn btn-primary btn-sm me-2">查詢</button>
+                <button id="insert_button" class="btn btn btn-success btn-sm me-2">新增</button>
+                <button id="reload_button" class="btn btn btn-warning btn-sm me-2">清除</button>
+
+            </div>
+        </form>
+        <div id="book_grid"></div>
+    </div>
+</div>
+
+<div id="BookLendRecordWindow">
+    <div class="row">
+        <div class="col-md-11">
+            <div id="book_lend_grid"></div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(async function () {
+            //#region  初始化
+            await Promise.all([
+                InitializeForm()
+            ]).then(function () {
+                $("#loadingOverlay").fadeOut();
+            })
+            //#endregion
+
+            //#region  清除按鈕
+            $('#reload_button').click(function (e) {
+                e.preventDefault();
+                $("#BookName").data('kendoAutoComplete').value('')
+                $("#BookClassName").data('kendoDropDownList').value('')
+                $("#Borrower").data('kendoDropDownList').value('')
+                $("#BorrowStatus").data('kendoDropDownList').value('')
+                $("#BuyStartDate").data('kendoDatePicker').value('')
+                $("#BuyEndDate").data('kendoDatePicker').value('')
+                $("#BorrowStatus").trigger("change");
+                $("#book_grid").data("kendoGrid").dataSource.data([]);
+            })
+            //#endregion
+
+            //#region 插入按鈕
+            $('#insert_button').click(function (e) {
+                e.preventDefault();
+                window.location.href = "Book/InsertBook";
+            })
+            //#endregion
+
+            //#region 搜尋按鈕
+            $('#search_button').click(function (e) {
+                e.preventDefault();
+                const grid = $("#book_grid").data("kendoGrid");
+                let validator = $("#searchform").data("kendoValidator");
+
+                if (!validator.validate()) return;
+                grid.dataSource.read();
+            });
+            //#endregion
+
+            //#region 下拉選單
+            $("#BorrowStatus").change(function () {
+                const borrowStatus = $(this).data("kendoDropDownList").value();
+                const borrower = $("#Borrower").data("kendoDropDownList");
+                $("#BorrowerErrorMessage").text("")
+                //B已借出 C已借出(未領)
+                 if (borrowStatus == "B" || borrowStatus == "C") {
+                    borrower.enable(true);
+
+                    //U不可借出 A可以借出
+                } else if (borrowStatus == "U" || borrowStatus == "A") {
+                    borrower.enable(false);
+                    borrower.select(0)
+
+                } else if (borrowStatus == '') {
+                    borrower.enable(true);
+                    borrower.select(0)
+                }
+            });
+            //#endregion
+        })
+
+        /**
+             * 跟後端要資料
+             */
+        function GetBookData(options) {
+            try {
+                const searchData = {
+                    BookName: $("#BookName").data('kendoAutoComplete').value(),
+                    BookClassName: $("#BookClassName").data('kendoDropDownList').value(),
+                    Borrower: $("#Borrower").data('kendoDropDownList').value(),
+                    BorrowStatus: $("#BorrowStatus").data('kendoDropDownList').value(),
+                    BuyStartDate: kendo.toString($("#BuyStartDate").data('kendoDatePicker').value(), 'yyyy/MM/dd'),
+                    BuyEndDate: kendo.toString($("#BuyEndDate").data('kendoDatePicker').value(), 'yyyy/MM/dd')
+                };
+                $.ajax({
+                    type: "POST",
+                    url: "api/BookApi/GetBookData",
+                    data: JSON.stringify(searchData),
+                    contentType: "application/json",
+                    dataType: "json",
+                    success: function (result) {
+                        options.success(result);
+                        Bookdata = result;
+                    },
+                    error: function (result) {
+                        options.error(result);
+                        alert(result.responseText || "讀取資料失敗");
+                    }
+                });
+            } catch {
+
+            }
+        }
+
+        /**
+        *初始化AutoComplete方法
+        */
+        function InitializeAutoComplete() {
+            $.ajax({
+                type: "GET",
+                url: "api/BookApi/GetAllBookData",
+                contentType: "application/json",
+                dataType: "text",
+                success: function (result) {
+                    var Bookdata = JSON.parse(result);
+                    var autoComplete = $("#BookName").data("kendoAutoComplete");
+                    autoComplete.dataSource.data(Bookdata);
+                },
+                error: function (result) {
+                    alert(result.responseText);
+                }
+            });
+        }
+
+        /**
+        * 刪除書本方法
+        */
+        function DeleteBook(data) {
+
+            const isConfirmed = confirm("確定要刪除書籍名稱為「" + data.BookName + "」的資料嗎？");
+            if (!isConfirmed) {
+                return;
+            }
+            $.ajax({
+                type: "delete",
+                url: `Book/DeleteBook?BookId=${data.BookId}`,
+                dataType: "text",
+                success: function (result) {
+                    alert(result);
+                    $('#search_button').click()
+                },
+                error: function (result) {
+                    alert(result.responseText);
+                }
+            });
+
+        }
+
+        /**
+        *初始化表單方法
+        */
+        function InitializeForm() {
+            return new Promise((resolve, reject) => {
+
+                $("#BorrowStatus").trigger("change");
+                GetDropDownListItem("#Borrower", "請選擇借閱人", "KeeperName", "KeeperID", "GetMemberData", "")
+                GetDropDownListItem("#BorrowStatus", "請選擇借閱狀態", "BorrowCodeName", "BorrowCodeId", "GetBorrowClassData", "")
+                GetDropDownListItem("#BookClassName", "請選擇書籍類別", "BookClassName", "BookClassValue", "GetBookClassData", "")
+                IniDatePicker("#BuyStartDate")
+                IniDatePicker("#BuyEndDate")
+                $("#BookName").kendoAutoComplete({
+                    filter: "contains",
+                    placeholder: '請輸入書名',
+                    dataTextField: "BookName",
+                    dataSource: new kendo.data.DataSource({
+                        data: [],
+                        pageSize: 5
+                    })
+                });
+
+                InitializeAutoComplete()
+
+                $("#BookLendRecordWindow").kendoWindow({
+                    height: "50%",
+                    width: "50%",
+                    title: "借閱紀錄",
+                    modal: true,
+                    animation: {
+                        open: {
+                            effects: "fade:in"
+                        },
+                        close: {
+                            effects: "fade:out"
+                        },
+                    },
+                    open: function () {
+                        GetBookLendRecord(this.options.BookId);
+                    },
+                    visible: false
+                });
+
+                $("#book_grid").kendoGrid({
+                    dataSource: {
+                        transport: {
+                            read: function (options) {
+                                GetBookData(options)
+                            }
+                        },
+                        pageSize: 100
+                    },
+                    height: 500,
+                    scrollable: true,
+                    sortable: true,
+                    filterable: false,
+                    pageable: {
+                        input: true,
+                        numeric: false
+                    },
+                    columns: [
+                        { field: "BookClassName", title: "書籍類別", width: "30%" },
+                        {
+                            field: "BookName", title: "書名",
+                            template: "<a href='/Book/UpdataBook?BookId=#= BookId #&&Type=Read' style='color: blue; text-decoration: underline;'>#= BookName #</a>"
+                            , width: "50%"
+                        },
+                        { field: "BuyDate", title: "購書日期", width: "30%" },
+                        { field: "BorrowStatus", title: "借閱狀態", width: "30%" },
+                        { field: "Borrower", title: "借閱人", width: "30%" },
+                        {
+                            command: [
+                                {
+                                    name: "lendrecord",
+                                    text: "借閱紀錄",
+                                    field: "BookId",
+                                    click: function (e) {
+                                        e.preventDefault()
+                                        var tr = $(e.target).closest("tr");
+                                        var data = this.dataItem(tr);
+                                        const window = $("#BookLendRecordWindow").data("kendoWindow").center();
+                                        window.options.BookId = data.BookId;  // 👉 自訂一個欄位
+                                        window.open();
+                                    }
+                                },
+                                {
+                                    name: "Edit",
+                                    text: "編輯",
+                                    click: function (e) {
+                                        e.preventDefault();
+                                        var tr = $(e.target).closest("tr");
+                                        var data = this.dataItem(tr);
+                                        window.location.href = `/Book/UpdataBook?BookId=${data.BookId}`
+                                            + "&&Type=Updata"
+                                    }
+                                },
+                                {
+                                    name: "delete",
+                                    text: "刪除",
+                                    click: function (e) {
+                                        e.preventDefault();
+                                        var tr = $(e.target).closest("tr");
+                                        DeleteBook(this.dataItem(tr))
+                                    }
+                                }
+                            ], width: "60%"
+                        },
+                    ],
+                });
+
+                $("#searchform").kendoValidator({
+                    rules: {
+                        BorrowerVlidRule: function (input) {
+                            if (input.is("#BuyStartDate") || input.is("#BuyEndDate")) {
+                                if ($(input).val() == '') return true
+                                if ($(input).data("kendoDatePicker").value() != null) {
+                                    return true
+                                } else {
+                                    input.data("msg", "日期錯誤");
+
+                                    return false
+                                }
+                            }
+                            if (input.is("#Borrower")) {
+                                let BorrowStatus = $("#BorrowStatus").data("kendoDropDownList").value();
+                                if (BorrowStatus == 'B' || BorrowStatus == 'C') {
+                                    if ($("#Borrower").data("kendoDropDownList").value() == '') {
+                                        input.data("msg", "借閱人不可空白");
+                                        return false;
+                                    }
+                                }
+                            }
+                            return true;
+                        }
+                    },
+                    messages: {
+                        BorrowerVlidRule: function (input) {
+                            return input.data("msg");
+                        }
+                    }
+                });
+                resolve(); // 完成初始化
+            });
+        }
+
+        /**
+        * 取得借閱紀錄方法
+        */
+        function GetBookLendRecord(BookId) {
+            $("#book_lend_grid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: `/api/BookApi/GetBookLendRecords?BookId=${BookId}`, //ES6 後端 API 路徑
+                            dataType: "json"
+                        }
+                    },
+                    pageSize: 20
+                },
+                height: 300,
+                sortable: true,
+                pageable: true,
+                columns: [
+                    { field: "LendDate", title: "借閱日期" },
+                    { field: "KeeperID", title: "借閱人員編號" },
+                    { field: "BorrowerEName", title: "英文姓名" },
+                    { field: "BorrowerCName", title: "中文姓名" }
+                ]
+            });
+        }
+    </script>
+}
+<style scoped>
+    .k-grid-lendrecord {
+        background-image: none;
+        background-color: #00ffff;
+    }
+
+    .k-grid-Edit {
+        background-image: none;
+        background-color: #00ff90;
+    }
+
+    .k-grid-delete {
+        background-image: none;
+        background-color: #ff0000;
+    }
+</style>
+
+

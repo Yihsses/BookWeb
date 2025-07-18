@@ -1,0 +1,25 @@
+USE GSSWEB;
+DECLARE @USER_ID varchar(4) = '0002'; --可以用varchar效率比較好
+--shift + alt + 上下
+SELECT
+	BLR.BOOK_ID AS 書本ID
+   ,FORMAT(BD.BOOK_BOUGHT_DATE, 'yyyy/M/d') AS 購書日期 --有資料會跟題目給的格式不一樣
+   ,FORMAT(LEND_DATE, 'yyyy/MM/dd ') AS 借閱日期 --HH:mm:ss
+   --,FORMAT(LEND_DATE, 'yyyy/MM/dd hh:mm:ss') AS 借閱日期
+   ,BC.BOOK_CLASS_ID + '-' + BC.BOOK_CLASS_NAME AS 書籍類別
+   ,BLR.KEEPER_ID + '-' + MM.USER_CNAME + '(' + MM.USER_ENAME + ')' AS 借閱人
+   ,BD.BOOK_STATUS + '-' + BCOD.CODE_NAME AS 狀態
+   ,FORMAT(BD.BOOK_AMOUNT, 'N0') + '元' AS 購書金額
+FROM BOOK_LEND_RECORD AS BLR
+INNER JOIN BOOK_DATA AS BD --不能確保每一本書都有借閱紀錄不能用inner join
+	ON BD.BOOK_ID = BLR.BOOK_ID
+INNER JOIN BOOK_CLASS AS BC
+	ON BD.BOOK_CLASS_ID = BC.BOOK_CLASS_ID
+INNER JOIN MEMBER_M AS MM
+	ON BLR.KEEPER_ID = MM.USER_ID
+INNER JOIN BOOK_CODE AS BCOD
+	ON BCOD.CODE_ID = BD.BOOK_STATUS
+		AND BCOD.CODE_TYPE = 'BOOK_STATUS'
+WHERE @USER_ID =  MM.USER_ID
+ORDER BY [書本ID] DESC --沒說要問清楚
+--型態要設好 可能會有非預期結果

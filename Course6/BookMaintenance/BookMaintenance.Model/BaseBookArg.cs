@@ -1,0 +1,36 @@
+﻿using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+
+namespace BookMaintenance.Models
+{
+    public class BaseBookArg
+    {
+        public string? BookId { get; set; }
+
+        [DisplayName("書名")]
+        [Required(ErrorMessage = "此欄位必填")]
+        public string? BookName { get; set; }
+
+        [DisplayName("作者")]
+        [Required(ErrorMessage = "此欄位必填")]
+        public string? BookAuthor { get; set; }
+
+        [DisplayName("出版商")]
+        [Required(ErrorMessage = "此欄位必填")]
+        public string? Publisher { get; set; }
+
+        [DisplayName("內容簡介")]
+        [Required(ErrorMessage = "此欄位必填")]
+
+        public string? BookNote { get; set; }
+
+        [DisplayName("購書日期")]
+        [Required(ErrorMessage = "此欄位必填")]
+        public string? BuyDate { get; set; }
+
+        [DisplayName("圖書類別")]
+        [Required(ErrorMessage = "此欄位必填")]
+        public string? BookClassName { get; set; }
+
+    }
+}
